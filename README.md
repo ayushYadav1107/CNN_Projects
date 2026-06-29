@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-This repository contains three end-to-end deep learning projects implementing **Convolutional Neural Networks (CNNs)** across distinct domain applications: **Facial Recognition**, **Object Classification**, and **Medical Oncology Diagnosis**. Each project explores custom architectures, regularization techniques, and data augmentation tailored to the unique complexities and constraints of its dataset.
+This repository contains four end-to-end deep learning projects implementing **Convolutional Neural Networks (CNNs)** across distinct domain applications: **Facial Recognition**, **Object Classification**, **Medical Oncology Diagnosis**, and **Wildlife Face Recognition**. Each project explores custom architectures, regularization techniques, and data augmentation tailored to the unique complexities and constraints of its dataset.
 
 ### Performance & Project Overview
 
@@ -17,6 +17,7 @@ This repository contains three end-to-end deep learning projects implementing **
 | **1. Face Recognition** | [`face_recognition_cnn.ipynb`](./face_recognition_cnn.ipynb) | Olivetti Faces | 40 | **35.00%** | **14.0x** over random chance (2.5%) |
 | **2. Image Classification** | [`image_classification_cnn.ipynb`](./image_classification_cnn.ipynb) | CIFAR-10 | 10 | **84.00%** | **0.84** Macro F1-Score |
 | **3. Cancer Detection** | [`cancer_detection_cnn.ipynb`](./cancer_detection_cnn.ipynb) | BreastMNIST | 2 | **73.08%** | **100% Sensitivity** (Recall = 1.00) |
+| **4. Wildlife Face Recognition** | [`wildlife_face_recognition_cnn.ipynb`](./wildlife_face_recognition_cnn.ipynb) | AFHQ | 3 | **99.27%** | **0.9927** Macro F1-Score |
 
 ---
 
@@ -108,13 +109,56 @@ Pred Benign         False Negative (FN) True Negative (TN)
 
 ---
 
+## Project 4: Wildlife & Animal Face Recognition
+
+### Overview & Objective
+Classify high-resolution animal face photographs into three species categories — **Cat**, **Dog**, and **Wildlife** (lions, tigers, foxes, wolves, cheetahs, etc.). The model learns to extract species-specific facial morphology such as whisker patterns, ear geometry, snout proportions, and fur textures from RGB images.
+
+```
+Input Image (128×128×3) ──► [Conv2D + BN + ReLU]×2 + MaxPool + Dropout  ×4 Blocks ──► Dense(512) + Dense(256) ──► Softmax (3 Classes)
+```
+
+### Dataset Specifications
+* **Source:** Animal Faces-HQ (AFHQ) Dataset (via Kaggle)
+* **Sample Size:** 16,130 high-quality RGB face images ($128 \times 128$ resolution).
+* **Class Distribution:** 3 categories — *Cat* (~5,153 train / 500 test), *Dog* (~4,739 train / 500 test), *Wildlife* (~4,738 train / 500 test).
+* **Data Split:** ~85% Training / ~15% Validation (from train set) + dedicated 1,500-sample test set.
+* **Augmentation Strategy:** Real-time random rotations ($\pm 20^\circ$), shifts ($\pm 15\%$), shearing ($\pm 15\%$), zooming ($\pm 20\%$), and horizontal flipping via `ImageDataGenerator`.
+
+### Model Architecture (VGG-Style Deep Block)
+A 4-block VGG-style architecture with paired convolutions per block for an increased effective receptive field:
+
+| Layer Type | Configuration / Filters | Activation | Regularization |
+| :--- | :--- | :--- | :--- |
+| **Input Layer** | $128 \times 128 \times 3$ RGB | — | Normalization $[0, 1]$ |
+| **Conv Block 1** | 32 Filters ($3 \times 3$ Kernel) ×2, MaxPool ($2 \times 2$) | ReLU | Batch Normalization, 25% Dropout |
+| **Conv Block 2** | 64 Filters ($3 \times 3$ Kernel) ×2, MaxPool ($2 \times 2$) | ReLU | Batch Normalization, 25% Dropout |
+| **Conv Block 3** | 128 Filters ($3 \times 3$ Kernel) ×2, MaxPool ($2 \times 2$) | ReLU | Batch Normalization, 25% Dropout |
+| **Conv Block 4** | 256 Filters ($3 \times 3$ Kernel) ×2, MaxPool ($2 \times 2$) | ReLU | Batch Normalization, 25% Dropout |
+| **Dense Head 1** | 512 Fully Connected Units | ReLU | Batch Normalization, 50% Dropout |
+| **Dense Head 2** | 256 Fully Connected Units | ReLU | Batch Normalization, 30% Dropout |
+| **Output Layer** | 3 Units | Softmax | Categorical Crossentropy |
+
+### Evaluation & Findings
+* **Test Accuracy:** **99.27%** (Test Loss: **0.0220**) on 1,500 held-out test images.
+* **F1-Score (Macro Average):** **0.9927**
+* **Class-Specific Performance Highlights:**
+  * **Cat:** **99.80% Accuracy** (Precision: **0.9940**, Recall: **0.9980**, F1-Score: **0.9960**)
+  * **Dog:** **98.80% Accuracy** (Precision: **0.9960**, Recall: **0.9880**, F1-Score: **0.9920**)
+  * **Wildlife:** **99.20% Accuracy** (Precision: **0.9880**, Recall: **0.9920**, F1-Score: **0.9900**)
+* **Prediction Confidence:** High model confidence on correct classifications with a mean confidence of **99.39%** (vs. **77.48%** on the few incorrect predictions).
+* **Training Strategy:** Adam optimizer with `ReduceLROnPlateau` and `EarlyStopping` callbacks for stable convergence over 25 epochs.
+* **Analysis:** The three-class problem benefits from visually distinctive facial morphologies — domestic cats have pointed ears and narrow snouts, dogs have broader faces with varied ear shapes, and wildlife species exhibit unique markings (stripes, manes, large canines). The deep 4-block architecture with Batch Normalization and progressive Dropout effectively captures these hierarchical facial features, achieving strong generalization on the unseen test set.
+
+---
+
 ## Environment & Execution Setup
 
 All notebooks are structured to execute cleanly in local or cloud environments without external configurations.
 
 ### Required Dependencies
 ```bash
-pip install numpy tensorflow scikit-learn matplotlib seaborn medmnist
+pip install numpy tensorflow scikit-learn matplotlib seaborn medmnist kagglehub
 ```
 
 ### Execution Order
@@ -122,3 +166,4 @@ Simply open and run the Jupyter notebooks sequentially:
 1. `jupyter notebook face_recognition_cnn.ipynb`
 2. `jupyter notebook image_classification_cnn.ipynb`
 3. `jupyter notebook cancer_detection_cnn.ipynb`
+4. `jupyter notebook wildlife_face_recognition_cnn.ipynb`
