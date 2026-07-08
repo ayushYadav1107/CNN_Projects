@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breast Cancer Detection | AI Medical Diagnostic</title>
+    <meta name="description" content="AI-powered breast cancer detection from ultrasound images using a Convolutional Neural Network. Upload an image for instant Benign/Malignant classification.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-primary: #0b1120;
+            --bg-card: rgba(16, 24, 48, 0.88);
+            --accent-primary: #0ea5e9;
+            --accent-secondary: #22d3ee;
+            --accent-danger: #ef4444;
+            --accent-success: #22c55e;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: rgba(14, 165, 233, 0.15);
+            --border-hover: rgba(14, 165, 233, 0.4);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+            --gradient-bg: linear-gradient(135deg, #0b1120 0%, #0f172a 40%, #1e1b4b 100%);
+            --gradient-accent: linear-gradient(135deg, #0ea5e9, #22d3ee);
+            --gradient-danger: linear-gradient(135deg, #ef4444, #f97316);
+            --gradient-safe: linear-gradient(135deg, #22c55e, #0ea5e9);
+            --radius: 16px;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--gradient-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 20% 30%, rgba(14, 165, 233, 0.06) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 70%, rgba(34, 211, 238, 0.04) 0%, transparent 50%),
+                        radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.03) 0%, transparent 40%);
+            animation: pulse 25s ease-in-out infinite;
+            z-index: -1;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.05) rotate(1deg); }
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .logo-icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+            display: block;
+            filter: drop-shadow(0 0 20px rgba(14, 165, 233, 0.4));
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            background: var(--gradient-accent);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 400;
+        }
+
+        .disclaimer {
+            margin-top: 0.75rem;
+            padding: 0.5rem 1rem;
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 8px;
+            color: #fca5a5;
+            font-size: 0.75rem;
+            line-height: 1.5;
+        }
+
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            transition: border-color 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--border-hover);
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--accent-primary);
+            background: rgba(14, 165, 233, 0.05);
+        }
+
+        .drop-zone-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.7;
+        }
+
+        .drop-zone-text {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .drop-zone-hint {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .preview-container {
+            display: none;
+            margin-top: 1.5rem;
+            text-align: center;
+        }
+
+        .preview-container.active {
+            display: block;
+        }
+
+        .preview-img {
+            max-width: 180px;
+            max-height: 180px;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            object-fit: cover;
+            filter: grayscale(100%);
+        }
+
+        .file-name {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+        }
+
+        .btn-predict {
+            display: none;
+            width: 100%;
+            padding: 0.9rem;
+            margin-top: 1.5rem;
+            border: none;
+            border-radius: 12px;
+            background: var(--gradient-accent);
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 0.02em;
+        }
+
+        .btn-predict.active {
+            display: block;
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(14, 165, 233, 0.4);
+        }
+
+        .btn-predict:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-container {
+            display: none;
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            border-radius: 12px;
+        }
+
+        .result-container.active {
+            display: block;
+            animation: slideIn 0.4s ease;
+        }
+
+        .result-container.benign {
+            background: rgba(34, 197, 94, 0.08);
+            border: 1px solid rgba(34, 197, 94, 0.25);
+        }
+
+        .result-container.malignant {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .result-prediction {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+        }
+
+        .result-prediction.benign { color: var(--accent-success); }
+        .result-prediction.malignant { color: var(--accent-danger); }
+
+        .result-confidence {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .prob-bar-container {
+            margin-top: 0.5rem;
+        }
+
+        .prob-bar-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .prob-bar-label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            width: 100px;
+            text-align: right;
+        }
+
+        .prob-bar-track {
+            flex: 1;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .prob-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s ease;
+        }
+
+        .prob-bar-fill.safe {
+            background: var(--gradient-safe);
+        }
+
+        .prob-bar-fill.danger {
+            background: var(--gradient-danger);
+        }
+
+        .prob-bar-value {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            width: 55px;
+        }
+
+        .spinner {
+            display: none;
+            text-align: center;
+            margin-top: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .spinner.active {
+            display: block;
+        }
+
+        .spinner-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            margin: 0 4px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .spinner-dot:nth-child(1) { animation-delay: -0.32s; }
+        .spinner-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .error-msg {
+            display: none;
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 71, 87, 0.1);
+            border: 1px solid rgba(255, 71, 87, 0.3);
+            border-radius: 8px;
+            color: #ff4757;
+            font-size: 0.85rem;
+        }
+
+        .error-msg.active {
+            display: block;
+        }
+
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <span class="logo-icon">🔬</span>
+            <h1>Breast Cancer Detection</h1>
+            <p class="subtitle">AI-powered analysis of breast ultrasound images</p>
+            <div class="disclaimer">
+                ⚠️ <strong>Disclaimer:</strong> This is an educational project and should NOT be used for actual medical diagnosis. Always consult a qualified healthcare professional.
+            </div>
+        </header>
+
+        <div class="card">
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-zone-icon">🏥</div>
+                    <div class="drop-zone-text">Drag & drop an ultrasound image here</div>
+                    <div class="drop-zone-hint">or click to browse • JPG, PNG supported</div>
+                    <input type="file" id="fileInput" name="file" accept="image/*">
+                </div>
+
+                <div class="preview-container" id="previewContainer">
+                    <img id="previewImg" class="preview-img" alt="Preview">
+                    <div class="file-name" id="fileName"></div>
+                </div>
+
+                <button type="submit" class="btn-predict" id="predictBtn">
+                    🔍 Analyze Image
+                </button>
+            </form>
+
+            <div class="spinner" id="spinner">
+                <span class="spinner-dot"></span>
+                <span class="spinner-dot"></span>
+                <span class="spinner-dot"></span>
+                <div style="margin-top: 0.75rem;">Analyzing scan...</div>
+            </div>
+
+            <div class="error-msg" id="errorMsg"></div>
+
+            <div class="result-container" id="resultContainer">
+                <div class="result-label">Diagnosis</div>
+                <div class="result-prediction" id="resultPrediction"></div>
+                <div class="result-confidence" id="resultConfidence"></div>
+                <div class="prob-bar-container" id="probBars"></div>
+            </div>
+        </div>
+
+        <footer>
+            Powered by TensorFlow & BreastMNIST Dataset • CNN Classifier
+        </footer>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewImg = document.getElementById('previewImg');
+        const fileName = document.getElementById('fileName');
+        const predictBtn = document.getElementById('predictBtn');
+        const spinner = document.getElementById('spinner');
+        const errorMsg = document.getElementById('errorMsg');
+        const resultContainer = document.getElementById('resultContainer');
+        const uploadForm = document.getElementById('uploadForm');
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('Please select a valid image file.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                fileName.textContent = file.name;
+                previewContainer.classList.add('active');
+                predictBtn.classList.add('active');
+                resultContainer.classList.remove('active');
+                resultContainer.className = 'result-container';
+                errorMsg.classList.remove('active');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!fileInput.files.length) {
+                showError('Please select an image first.');
+                return;
+            }
+
+            predictBtn.disabled = true;
+            spinner.classList.add('active');
+            resultContainer.classList.remove('active');
+            resultContainer.className = 'result-container';
+            errorMsg.classList.remove('active');
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    showResult(data);
+                }
+            } catch (err) {
+                showError('Failed to connect to the server. Please try again.');
+            } finally {
+                predictBtn.disabled = false;
+                spinner.classList.remove('active');
+            }
+        });
+
+        function showResult(data) {
+            const predEl = document.getElementById('resultPrediction');
+            predEl.textContent = data.prediction;
+
+            const isMalignant = data.prediction.toLowerCase().includes('malignant');
+
+            predEl.className = 'result-prediction ' + (isMalignant ? 'malignant' : 'benign');
+            resultContainer.className = 'result-container active ' + (isMalignant ? 'malignant' : 'benign');
+
+            document.getElementById('resultConfidence').textContent = `Confidence: ${data.confidence}`;
+
+            const probBars = document.getElementById('probBars');
+            probBars.innerHTML = '';
+
+            if (data.probabilities) {
+                for (const [label, prob] of Object.entries(data.probabilities)) {
+                    const pct = parseFloat(prob);
+                    const isDanger = label.toLowerCase().includes('malignant');
+                    probBars.innerHTML += `
+                        <div class="prob-bar-item">
+                            <div class="prob-bar-label">${label}</div>
+                            <div class="prob-bar-track">
+                                <div class="prob-bar-fill ${isDanger ? 'danger' : 'safe'}" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="prob-bar-value">${prob}</div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.classList.add('active');
+        }
+    </script>
+</body>
+</html>

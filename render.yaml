@@ -1,0 +1,36 @@
+# Render Blueprint - Deploys both CNN web services
+# Docs: https://docs.render.com/blueprint-spec
+
+services:
+  # --- Wildlife Face Recognition (Docker Deployment) ---
+  - type: web
+    name: wildlife-face-recognition
+    runtime: docker
+    dockerfilePath: ./wildlife_face_recognition/Dockerfile
+    dockerContext: ./wildlife_face_recognition
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: TF_CPP_MIN_LOG_LEVEL
+        value: "2"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+
+  # --- Cancer Detection CNN (Native Python - No Dockerfile) ---
+  - type: web
+    name: cancer-detection-cnn
+    runtime: python
+    plan: free
+    region: oregon
+    rootDir: ./cancer_detection_cnn
+    buildCommand: "chmod +x build.sh && ./build.sh"
+    startCommand: "gunicorn --bind 0.0.0.0:$PORT --timeout 120 --workers 1 --threads 2 app:app"
+    healthCheckPath: /health
+    envVars:
+      - key: TF_CPP_MIN_LOG_LEVEL
+        value: "2"
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.11.9"
