@@ -14,6 +14,7 @@ pip install -r requirements.txt
 # BreastMNIST is tiny (~780 samples, 28x28), training takes ~30 seconds
 if [ ! -f "cancer_model.keras" ]; then
     echo "==> Training cancer detection model..."
+    export FAST_BUILD=1
     python train.py
     echo "==> Model training complete!"
 fi

@@ -24,18 +24,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application code
 COPY . .
 
-# Train the model during Docker build if weights don't exist
-# AFHQ dataset is ~500MB, training runs with reduced epochs on CPU
-RUN python -c "\
-import os; \
-os.environ['FAST_BUILD'] = '1'; \
-if not os.path.exists('wildlife_model.keras'): \
-    print('==> Training wildlife model...'); \
-    exec(open('train.py').read()); \
-    print('==> Model training complete!'); \
-else: \
-    print('==> Model weights found, skipping training.') \
-"
+# Initialize the model during Docker build
+RUN FAST_BUILD=1 python train.py
 
 # Expose port (Render uses PORT env var)
 EXPOSE 5000

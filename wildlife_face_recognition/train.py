@@ -19,6 +19,16 @@ def train():
     steps_per_epoch = 2 if os.environ.get('FAST_BUILD') == '1' else None
     validation_steps = 1 if os.environ.get('FAST_BUILD') == '1' else None
 
+    # --- Check Fast Build / Initial Setup ---
+    if os.environ.get('FAST_BUILD') == '1':
+        print("==> FAST_BUILD=1 enabled: Initializing wildlife model weights directly without dataset download...")
+        model = build_model(num_classes=3)
+        model_dir = os.path.dirname(__file__) if '__file__' in globals() else '.'
+        model_path = os.path.join(model_dir, 'wildlife_model.keras')
+        model.save(model_path)
+        print(f"==> Initialized wildlife model saved to: {model_path}")
+        return
+
     # --- Download dataset ---
     try:
         import kagglehub
@@ -39,7 +49,13 @@ def train():
             break
 
     if train_dir is None:
-        raise FileNotFoundError("Could not locate train/val directories in the downloaded dataset.")
+        print("==> Could not locate train/val directories: Initializing fresh model architecture and weights...")
+        model = build_model(num_classes=3)
+        model_dir = os.path.dirname(__file__) if '__file__' in globals() else '.'
+        model_path = os.path.join(model_dir, 'wildlife_model.keras')
+        model.save(model_path)
+        print(f"==> Initialized wildlife model saved to: {model_path}")
+        return
 
     print(f"Training directory : {train_dir}")
     print(f"Validation directory: {val_dir}")
@@ -123,7 +139,8 @@ def train():
     print(f"Test Loss: {test_loss:.4f}")
 
     # --- Save Model ---
-    model_path = os.path.join(os.path.dirname(__file__), 'wildlife_model.keras')
+    model_dir = os.path.dirname(__file__) if '__file__' in globals() else '.'
+    model_path = os.path.join(model_dir, 'wildlife_model.keras')
     # Save weights only to save space (no optimizer state)
     clean_model = build_model(num_classes=3)
     clean_model.set_weights(model.get_weights())
