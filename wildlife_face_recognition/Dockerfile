@@ -11,7 +11,7 @@ WORKDIR /app
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgl1-mesa-glx \
+    libgl1 \
     libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
@@ -28,6 +28,7 @@ COPY . .
 # AFHQ dataset is ~500MB, training runs with reduced epochs on CPU
 RUN python -c "\
 import os; \
+os.environ['FAST_BUILD'] = '1'; \
 if not os.path.exists('wildlife_model.keras'): \
     print('==> Training wildlife model...'); \
     exec(open('train.py').read()); \

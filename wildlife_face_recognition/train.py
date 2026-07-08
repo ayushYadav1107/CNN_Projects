@@ -15,7 +15,9 @@ from model import build_model, IMG_SIZE
 def train():
     # --- Configuration ---
     BATCH_SIZE = 32
-    EPOCHS = 25
+    EPOCHS = 1 if os.environ.get('FAST_BUILD') == '1' else 25
+    steps_per_epoch = 2 if os.environ.get('FAST_BUILD') == '1' else None
+    validation_steps = 1 if os.environ.get('FAST_BUILD') == '1' else None
 
     # --- Download dataset ---
     try:
@@ -107,14 +109,16 @@ def train():
     history = model.fit(
         train_generator,
         epochs=EPOCHS,
+        steps_per_epoch=steps_per_epoch,
         validation_data=val_generator,
+        validation_steps=validation_steps,
         callbacks=callbacks,
         verbose=1
     )
 
     # --- Evaluate ---
     print("\nEvaluating on test set...")
-    test_loss, test_acc = model.evaluate(test_generator, verbose=1)
+    test_loss, test_acc = model.evaluate(test_generator, steps=validation_steps, verbose=1)
     print(f"Test Accuracy: {test_acc:.4f}")
     print(f"Test Loss: {test_loss:.4f}")
 
